@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b35">
+<link rel="manifest" href="manifest.webmanifest">
+<title>JEE Preparation Tracker</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f6fb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}header{background:#101b35;color:white;padding:22px 18px 18px;border-radius:0 0 22px 22px}
+h1{font-size:23px;margin:8px 0 4px}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:0}
+.sub{color:#bdcbe2;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:17px}
+.stat{background:#1e3151;border-radius:13px;padding:12px}.stat strong{display:block;font-size:22px}.stat span{font-size:11px;color:#c6d2e6}
+nav{display:flex;gap:7px;overflow:auto;padding:12px 12px 4px;position:sticky;top:0;background:#f4f6fb;z-index:2}
+nav button{white-space:nowrap;border:0;border-radius:10px;padding:10px 13px;background:#e5e9f2;color:#34415a;font-weight:650}
+nav button.active{background:#2457a6;color:white}
+main{padding:12px;max-width:760px;margin:auto}.card{background:white;border:1px solid #e3e7ef;border-radius:15px;padding:15px;margin-bottom:12px}
+.muted{color:#657189;font-size:13px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.progress{height:9px;background:#e8edf5;border-radius:20px;overflow:hidden;margin:9px 0}.bar{height:100%;background:#18a36a}
+button,.btn{cursor:pointer}.primary{border:0;background:#2457a6;color:white;border-radius:10px;padding:11px 14px;font-weight:650}.secondary{border:0;background:#e9eef8;color:#24436f;border-radius:10px;padding:10px 12px;font-weight:600}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ccd4e2;border-radius:10px;background:#fff;color:#172033;font:inherit;margin:5px 0 12px}
+textarea{min-height:105px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chapter{border:1px solid #e3e7ef;border-radius:12px;padding:11px;margin:8px 0;background:white}
+.chapter select{margin:8px 0 0}.pill{font-size:11px;border-radius:20px;padding:4px 8px;background:#edf2fb;color:#34527c}
+.subjects{display:flex;gap:7px;margin:10px 0;flex-wrap:wrap}.subjects button{flex:1}
+label{font-size:13px;font-weight:650;display:block}.check{display:flex;align-items:center;gap:9px;font-size:14px;margin:12px 0}.check input{width:auto;margin:0}
+.small{font-size:12px}.danger{color:#b42318}.empty{padding:14px;color:#69758a;background:#f5f7fb;border-radius:10px;font-size:13px}
+footer{padding:8px 16px 25px;text-align:center;color:#778197;font-size:11px}
+@media(min-width:600px){main{padding-top:18px}.stats{max-width:480px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="row"><div><div class="sub">YOUR PREPARATION COMMAND CENTER</div><h1>JEE Preparation Tracker</h1><div class="sub">JEE Main + JEE Advanced · 2027</div></div><span class="pill">Offline-ready</span></div>
+ <div class="stats">
+  <div class="stat"><strong id="done">0</strong><span>Completed</span></div>
+  <div class="stat"><strong id="learning">0</strong><span>Learning</span></div>
+  <div class="stat"><strong id="percent">0%</strong><span>Syllabus</span></div>
+ </div>
+</header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<footer>Progress is saved on this device. Export a backup regularly, especially before clearing browser data.</footer>
+<script>
+const syllabus={
+Physics:["Units, Errors and Vectors","Kinematics","Laws of Motion and Friction","Work, Power and Energy","Centre of Mass and Collision","Rotational Motion","Gravitation","Fluids and Properties of Matter","Thermal Physics","Simple Harmonic Motion","Waves and Sound","Electrostatics","Capacitance","Current Electricity","Magnetism","EMI and Alternating Current","Ray and Wave Optics","Modern Physics"],
+Chemistry:["Mole Concept and Stoichiometry","Atomic Structure","Periodic Table and Periodicity","Chemical Bonding","States of Matter","Redox Reactions","Chemical Thermodynamics","Chemical Equilibrium","Ionic Equilibrium","Solutions","Electrochemistry","Chemical Kinetics","General Organic Chemistry (GOC)","Isomerism","Hydrocarbons","Haloalkanes and Haloarenes","Alcohols, Phenols and Ethers","Aldehydes, Ketones and Carboxylic Acids","Amines","Biomolecules and Practical Organic Chemistry","d- and f-Block Elements","Coordination Compounds and p-Block Elements"],
+Mathematics:["Basic Mathematics, Sets and Logarithms","Quadratic Equations","Trigonometry","Relations and Functions","Sequences and Series","Complex Numbers","Binomial Theorem","Permutations and Combinations","Probability","Matrices","Determinants","Limits, Continuity and Differentiability","Applications of Derivatives","Indefinite Integration","Definite Integration","Area Under Curves and Differential Equations","Straight Lines, Circles and Conic Sections","Vectors and 3D Geometry"]
+};
+const total=Object.values(syllabus).flat().length;
+const defaults=()=>({chapter:{},daily:{date:new Date().toISOString().slice(0,10),chapters:1,questions:80,revisions:1,checks:{}},weeks:[],reminders:[{name:"Study session",time:"07:00",enabled:true},{name:"Question practice",time:"14:00",enabled:true},{name:"Revision",time:"20:00",enabled:true}],tests:[],reminderMessage:"Daily JEE preparation"});
+let state;
+try{state=JSON.parse(localStorage.getItem("jeeTrackerData"))||defaults()}catch{state=defaults()}
+function save(){localStorage.setItem("jeeTrackerData",JSON.stringify(state));renderStats()}
+function renderStats(){let vals=Object.values(state.chapter);let done=vals.filter(v=>v==="Completed").length;document.querySelector("#done").textContent=done;document.querySelector("#learning").textContent=vals.filter(v=>v==="Learning").length;document.querySelector("#percent").textContent=Math.round(done/total*100)+"%"}
+const tabs=["Overview","Chapters","Goals","Reminders","Tests","Backup"];let page="Overview",subject="Physics";
+const app=document.querySelector("#app"),nav=document.querySelector("#nav");
+function el(tag,attrs={},content=""){let n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>{if(k==="class")n.className=v;else if(k.startsWith("on"))n.addEventListener(k.slice(2).toLowerCase(),v);else n.setAttribute(k,v)});if(content instanceof Node)n.append(content);else n.innerHTML=content;return n}
+function field(label,value,onchange,type="text",placeholder=""){let wrap=el("div");wrap.append(el("label",{},label));let i=el("input",{type,value,placeholder});i.value=value;i.addEventListener("input",()=>onchange(i.value));wrap.append(i);return wrap}
+function btn(text,fn,cls="primary"){return el("button",{class:cls,onclick:fn},text)}
+function card(title,body){let c=el("section",{class:"card"});if(title)c.append(el("h2",{},title));if(body)c.append(body);return c}
+function renderNav(){nav.innerHTML="";tabs.forEach(t=>nav.append(btn(t,()=>{page=t;render()},page===t?"active":"secondary")))}
+function render(){
+ renderNav();app.innerHTML="";renderStats();
+ if(page==="Overview"){
+  app.append(card("Syllabus progress",el("div",{},`${Object.values(state.chapter).filter(x=>x==="Completed").length} of ${total} chapters completed`)));
+  Object.entries(syllabus).forEach(([s,chs])=>{let d=Object.entries(state.chapter).filter(([k,v])=>k.startsWith(s+"|")&&v==="Completed").length;let c=card(s,el("div",{},`${d} / ${chs.length} completed`));c.append(el("div",{class:"progress"},el("div",{class:"bar",style:`width:${d/chs.length*100}%` })));app.append(c)});
+  let d=state.daily;app.append(card("Today's goals",el("p",{class:"muted"},`${d.chapters} chapter target · ${d.questions} questions · ${d.revisions} revisions`)));
+  app.append(btn("Set or update goals",()=>{page="Goals";render()}));
+ }else if(page==="Chapters"){
+  let c=card("Chapter tracker",el("p",{class:"muted"},"Choose a subject and update each chapter. This is a focused 58-chapter planning list, not a guarantee of an official 250-mark syllabus."));
+  let bar=el("div",{class:"subjects"});Object.keys(syllabus).forEach(s=>bar.append(btn(s,()=>{subject=s;render()},subject===s?"primary":"secondary")));c.append(bar);
+  syllabus[subject].forEach((name,i)=>{let key=subject+"|"+name,box=el("div",{class:"chapter"});box.append(el("div",{class:"row"},el("strong",{},`${i+1}. ${name}`)));let sel=el("select");["Not Started","Learning","Completed"].forEach(v=>sel.append(el("option",{value:v},v)));sel.value=state.chapter[key]||"Not Started";sel.addEventListener("change",()=>{state.chapter[key]=sel.value;save();render()});box.append(sel);c.append(box)});app.append(c);
+ }else if(page==="Goals"){
+  let d=state.daily;let c=card("Daily goals",el("p",{class:"muted"},"Set targets for today. Your checklist is separate from your actual counts."));
+  c.append(field("Date",d.date,v=>{d.date=v;save()},"date"));
+  c.append(field("Chapters to complete",d.chapters,v=>{d.chapters=Math.max(0,+v||0);save()},"number"));
+  c.append(field("Questions to practise",d.questions,v=>{d.questions=Math.max(0,+v||0);save()},"number"));
+  c.append(field("Chapters to revise",d.revisions,v=>{d.revisions=Math.max(0,+v||0);save()},"number"));
+  ["chapters","questions","revisions"].forEach(k=>{let l=el("label",{class:"check"});let i=el("input",{type:"checkbox"});i.checked=!!d.checks[k];i.addEventListener("change",()=>{d.checks[k]=i.checked;save()});l.append(i,document.createTextNode(({chapters:"Chapter target completed",questions:"Question target completed",revisions:"Revision target completed"})[k]));c.append(l)});app.append(c);
+  let w=card("Weekly goals",el("p",{class:"muted"},"You decide and update your targets every week. Save a new plan or edit an existing one."));
+  let name=el("input",{placeholder:"Week name, e.g. 30 Dec – 5 Jan"}),text=el("textarea",{placeholder:"Write your own targets: chapters, question count, mock tests, revision..."});
+  let saveWeek=()=>{let n=name.value.trim(),t=text.value.trim();if(!n||!t)return alert("Enter a week name and goals.");state.weeks.push({name:n,text:t});save();render()};
+  w.append(el("label",{},"Week name"),name,el("label",{},"Your weekly targets"),text,btn("Save weekly plan",saveWeek));
+  state.weeks.forEach((week,i)=>{let box=el("div",{class:"chapter"});box.append(el("strong",{},week.name),el("p",{class:"small"},week.text),btn("Edit",()=>{name.value=week.name;text.value=week.text;state.weeks.splice(i,1);save()},"secondary"),btn("Delete",()=>{state.weeks.splice(i,1);save();render()},"secondary"));w.append(box)});app.append(w);
+ }else if(page==="Reminders"){
+  let c=card("Reminder settings",el("p",{class:"muted"},"Set preferred reminder times. Browser notifications require permission and may not run reliably when the browser is closed; use an Android app for dependable scheduled notifications."));
+  c.append(field("Reminder message",state.reminderMessage,v=>{state.reminderMessage=v;save()}));
+  state.reminders.forEach((r,i)=>{let box=el("div",{class:"chapter"});box.append(el("strong",{},r.name));box.append(field("Time (24-hour)",r.time,v=>{r.time=v;save()}));let l=el("label",{class:"check"}),ch=el("input",{type:"checkbox"});ch.checked=r.enabled;ch.addEventListener("change",()=>{r.enabled=ch.checked;save()});l.append(ch,document.createTextNode("Enabled"));box.append(l);c.append(box)});
+  c.append(btn("Enable browser notifications",async()=>{if(!("Notification"in window))return alert("This browser does not support notifications.");let p=await Notification.requestPermission();alert("Notification permission: "+p+". This prototype does not guarantee background scheduled delivery.")}));app.append(c);
+ }else if(page==="Tests"){
+  let c=card("Mock test entry",el("p",{class:"muted"},"Record Main and Advanced scores with their own maximum marks."));
+  let exam=el("select");["JEE Main","JEE Advanced"].forEach(x=>exam.append(el("option",{value:x},x)));
+  let marks=el("input",{type:"number",placeholder:"Marks obtained"}),max=el("input",{type:"number",placeholder:"Maximum marks"});
+  c.append(el("label",{},"Exam"),exam,el("label",{},"Marks obtained"),marks,el("label",{},"Maximum marks"),max,btn("Save test",()=>{let a=+marks.value,b=+max.value;if(!marks.value||!max.value||a<0||b<=0||a>b)return alert("Enter valid marks and maximum marks.");state.tests.push({exam:exam.value,marks:a,max:b,date:new Date().toISOString().slice(0,10)});save();render()}));state.tests.slice().reverse().forEach(t=>c.append(el("div",{class:"chapter"},`<strong>${t.exam}</strong><br>${t.marks} / ${t.max} · ${Math.round(t.marks/t.max*100)}%<div class="muted">${t.date}</div>`)));app.append(c);
+ }else if(page==="Backup"){
+  let c=card("Backup and restore",el("p",{class:"muted"},"Your progress is stored in this browser on this device. Export a backup before changing phones, clearing browser data or reinstalling."));
+  c.append(btn("Export backup",()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="jee-tracker-backup.json";a.click();URL.revokeObjectURL(a.href)}));
+  let input=el("input",{type:"file",accept:"application/json"});input.addEventListener("change",async()=>{try{let data=JSON.parse(await input.files[0].text());if(!data.chapter||!data.daily)throw Error();state=data;save();render();alert("Backup restored.")}catch{alert("That backup file is not valid.")}});c.append(el("label",{},"Restore backup file"),input);c.append(el("p",{class:"muted small"},"For cross-device syncing, a hosted database and account system will be needed in a later version."));app.append(c);
+ }
+}
+render();
+if("serviceWorker"in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>

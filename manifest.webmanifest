@@ -1,0 +1,9 @@
+{
+  "name": "JEE Preparation Tracker",
+  "short_name": "JEE Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#101b35",
+  "description": "Track JEE Main and Advanced preparation"
+}
